@@ -1358,10 +1358,12 @@ extension Target.Dependency {
 /// A condition that limits the application of a target's dependency.
 public struct TargetDependencyCondition: Sendable {
     let platforms: [Platform]?
+    let config: BuildConfiguration?
     let traits: Set<String>?
 
-    private init(platforms: [Platform]?, traits: Set<String>?) {
+    private init(platforms: [Platform]?, config: BuildConfiguration?, traits: Set<String>?) {
         self.platforms = platforms
+        self.config = config
         self.traits = traits
     }
 
@@ -1375,7 +1377,7 @@ public struct TargetDependencyCondition: Sendable {
     ) -> TargetDependencyCondition {
         // FIXME: This should be an error, not a precondition.
         precondition(!(platforms == nil))
-        return TargetDependencyCondition(platforms: platforms, traits: nil)
+        return TargetDependencyCondition(platforms: platforms, config: nil, traits: nil)
     }
 
     /// Creates a target dependency condition.
@@ -1385,7 +1387,7 @@ public struct TargetDependencyCondition: Sendable {
     public static func when(
         platforms: [Platform]
     ) -> TargetDependencyCondition? {
-        return !platforms.isEmpty ? TargetDependencyCondition(platforms: platforms, traits: nil) : .none
+        return !platforms.isEmpty ? TargetDependencyCondition(platforms: platforms, config: nil, traits: nil) : .none
     }
 
     /// Creates a target dependency condition.
@@ -1397,7 +1399,7 @@ public struct TargetDependencyCondition: Sendable {
         platforms: [Platform],
         traits: Set<String>
     ) -> TargetDependencyCondition? {
-        return TargetDependencyCondition(platforms: platforms, traits: traits)
+        return TargetDependencyCondition(platforms: platforms, config: nil, traits: traits)
     }
 
     /// Creates a target dependency condition.
@@ -1407,7 +1409,45 @@ public struct TargetDependencyCondition: Sendable {
     public static func when(
         traits: Set<String>
     ) -> TargetDependencyCondition? {
-        return TargetDependencyCondition(platforms: nil, traits: traits)
+        return TargetDependencyCondition(platforms: nil, config: nil, traits: traits)
+    }
+
+    /// Creates a target dependency condition for a specific build configuration (for example, debug-only dependencies).
+    @available(_PackageDescription, introduced: 6.4)
+    public static func when(
+        configuration: BuildConfiguration
+    ) -> TargetDependencyCondition {
+        TargetDependencyCondition(platforms: nil, config: configuration, traits: nil)
+    }
+
+    /// Creates a target dependency condition that applies for a given platform set and build configuration.
+    @available(_PackageDescription, introduced: 6.4)
+    public static func when(
+        platforms: [Platform],
+        configuration: BuildConfiguration
+    ) -> TargetDependencyCondition? {
+        guard !platforms.isEmpty else { return .none }
+        return TargetDependencyCondition(platforms: platforms, config: configuration, traits: nil)
+    }
+
+    /// Creates a target dependency condition that applies for platforms, build configuration, and traits.
+    @available(_PackageDescription, introduced: 6.4)
+    public static func when(
+        platforms: [Platform],
+        configuration: BuildConfiguration,
+        traits: Set<String>
+    ) -> TargetDependencyCondition? {
+        guard !platforms.isEmpty else { return .none }
+        return TargetDependencyCondition(platforms: platforms, config: configuration, traits: traits)
+    }
+
+    /// Creates a target dependency condition that applies for a build configuration and traits.
+    @available(_PackageDescription, introduced: 6.4)
+    public static func when(
+        configuration: BuildConfiguration,
+        traits: Set<String>
+    ) -> TargetDependencyCondition {
+        TargetDependencyCondition(platforms: nil, config: configuration, traits: traits)
     }
 }
 

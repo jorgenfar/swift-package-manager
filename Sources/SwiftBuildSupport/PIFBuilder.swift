@@ -180,7 +180,7 @@ public final class PIFBuilder {
         return pifString
     }
 
-    private var cachedPIF: PIF.TopLevelObject?
+    private var cachedPIFByConfiguration: [BuildConfiguration: PIF.TopLevelObject] = [:]
 
     /// Compute the available build tools, and their destination build path for host for each plugin.
     private func availableBuildPluginTools(
@@ -427,7 +427,8 @@ public final class PIFBuilder {
                 packageDisplayVersion: package.manifest.displayName,
                 pkgConfigDirectories: self.parameters.pkgConfigDirectories,
                 fileSystem: self.fileSystem,
-                observabilityScope: self.observabilityScope
+                observabilityScope: self.observabilityScope,
+                buildEnvironment: buildParameters.buildEnvironment
             )
 
             packagesAndBuilders.append((package, packagePIFBuilder, packagePIFBuilderDelegate))
@@ -440,42 +441,46 @@ public final class PIFBuilder {
     package func constructPIF(
         buildParameters: BuildParameters
     ) async throws -> PIF.TopLevelObject {
-        return try await memoize(to: &self.cachedPIF) {
-            let rootPackages = self.graph.rootPackages
-            guard !rootPackages.isEmpty else {
-                throw PIFGenerationError.rootPackageNotFound
-            }
-
-            let packagesAndPIFBuilders = try await makePIFBuilders(buildParameters: buildParameters)
-
-            let packagesAndPIFProjects = try packagesAndPIFBuilders.map { (package, pifBuilder, _) in
-                try pifBuilder.build()
-                let pifProject: ProjectModel.Project = pifBuilder.pifProject
-                return (package, pifProject)
-            }
-
-            var pifProjects: [ProjectModel.Project] = packagesAndPIFProjects.map(\.1)
-            pifProjects.append(
-                try buildAggregatePIFProject(
-                    packagesAndProjects: packagesAndPIFProjects,
-                    observabilityScope: observabilityScope,
-                    modulesGraph: graph,
-                    buildParameters: buildParameters
-                )
-            )
-
-            let rootPackagesSorted = rootPackages.sorted()
-            let rootPackagesPaths = rootPackagesSorted.map { $0.path }
-            let ids: String = rootPackagesPaths.map { $0.pathString}.joined(separator: ",")
-            let names = rootPackagesSorted.map { $0.manifest.displayName }.joined(separator: ",")
-            let workspace = PIF.Workspace(
-                id: "Workspace:\(ids)",
-                name: names,
-                path: try getCommonParentDirectory(paths: rootPackagesPaths),
-                projects: pifProjects
-            )
-            return PIF.TopLevelObject(workspace: workspace)
+        let configuration = buildParameters.configuration
+        if let cached = cachedPIFByConfiguration[configuration] {
+            return cached
         }
+        let rootPackages = self.graph.rootPackages
+        guard !rootPackages.isEmpty else {
+            throw PIFGenerationError.rootPackageNotFound
+        }
+
+        let packagesAndPIFBuilders = try await makePIFBuilders(buildParameters: buildParameters)
+
+        let packagesAndPIFProjects = try packagesAndPIFBuilders.map { (package, pifBuilder, _) in
+            try pifBuilder.build()
+            let pifProject: ProjectModel.Project = pifBuilder.pifProject
+            return (package, pifProject)
+        }
+
+        var pifProjects: [ProjectModel.Project] = packagesAndPIFProjects.map(\.1)
+        pifProjects.append(
+            try buildAggregatePIFProject(
+                packagesAndProjects: packagesAndPIFProjects,
+                observabilityScope: observabilityScope,
+                modulesGraph: graph,
+                buildParameters: buildParameters
+            )
+        )
+
+        let rootPackagesSorted = rootPackages.sorted()
+        let rootPackagesPaths = rootPackagesSorted.map { $0.path }
+        let ids: String = rootPackagesPaths.map { $0.pathString}.joined(separator: ",")
+        let names = rootPackagesSorted.map { $0.manifest.displayName }.joined(separator: ",")
+        let workspace = PIF.Workspace(
+            id: "Workspace:\(ids)",
+            name: names,
+            path: try getCommonParentDirectory(paths: rootPackagesPaths),
+            projects: pifProjects
+        )
+        let topLevel = PIF.TopLevelObject(workspace: workspace)
+        cachedPIFByConfiguration[configuration] = topLevel
+        return topLevel
     }
 
     /// Runs any commands associated with the given list of plugin invocation results,

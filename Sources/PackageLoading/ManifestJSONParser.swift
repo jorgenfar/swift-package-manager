@@ -109,7 +109,9 @@ enum ManifestJSONParser {
             name: input.package.name,
             defaultLocalization: input.package.defaultLocalization?.tag,
             platforms: try input.package.platforms.map { try Self.parsePlatforms($0) } ?? [],
-            targets: try input.package.targets.map { try Self.parseTarget(target: $0, identityResolver: identityResolver) },
+            targets: try input.package.targets.map {
+                try Self.parseTarget(target: $0, identityResolver: identityResolver, toolsVersion: toolsVersion)
+            },
             pkgConfig: input.package.pkgConfig,
             swiftLanguageVersions: try input.package.swiftLanguageVersions.map { try Self.parseSwiftLanguageVersions($0) },
             dependencies: dependencies,
@@ -188,11 +190,14 @@ enum ManifestJSONParser {
 
     private static func parseTarget(
         target: Serialization.Target,
-        identityResolver: IdentityResolver
+        identityResolver: IdentityResolver,
+        toolsVersion: ToolsVersion
     ) throws -> TargetDescription {
         let providers = target.providers?.map { SystemPackageProviderDescription($0) }
         let pluginCapability = target.pluginCapability.map { TargetDescription.PluginCapability($0) }
-        let dependencies = try target.dependencies.map { try TargetDescription.Dependency($0, identityResolver: identityResolver) }
+        let dependencies = try target.dependencies.map {
+            try TargetDescription.Dependency($0, identityResolver: identityResolver, toolsVersion: toolsVersion)
+        }
 
         try target.sources?.forEach{ _ = try RelativePath(validating: $0) }
         try target.exclude.forEach{ _ = try RelativePath(validating: $0) }
@@ -524,26 +529,40 @@ extension ProductType.LibraryType {
 }
 
 extension TargetDescription.Dependency {
-    init(_ dependency: Serialization.TargetDependency, identityResolver: IdentityResolver) throws {
+    init(_ dependency: Serialization.TargetDependency, identityResolver: IdentityResolver, toolsVersion: ToolsVersion) throws {
         switch dependency {
         case .target(let name, let condition):
-            self = .target(name: name, condition: condition.map { .init($0) })
+            self = .target(name: name, condition: try condition.map { try PackageConditionDescription($0, toolsVersion: toolsVersion) })
         case .product(let name, let package, let moduleAliases, let condition):
             var package: String? = package
             if let packageName = package {
                 package = try identityResolver.mappedIdentity(for: .plain(packageName)).description
             }
-            self = .product(name: name, package: package, moduleAliases: moduleAliases, condition: condition.map { .init($0) })
+            self = .product(
+                name: name,
+                package: package,
+                moduleAliases: moduleAliases,
+                condition: try condition.map { try PackageConditionDescription($0, toolsVersion: toolsVersion) }
+            )
         case .byName(let name, let condition):
-            self = .byName(name: name, condition: condition.map { .init($0) })
+            self = .byName(name: name, condition: try condition.map { try PackageConditionDescription($0, toolsVersion: toolsVersion) })
         }
     }
 }
 
 extension PackageConditionDescription {
-    init(_ condition: Serialization.TargetDependency.Condition) {
+    /// Creates a condition from serialized target dependency condition JSON.
+    init(_ condition: Serialization.TargetDependency.Condition, toolsVersion: ToolsVersion) throws {
+        if condition.config != nil, toolsVersion < .v6_4 {
+            throw ManifestParseError.invalidManifestFormat(
+                "target dependency configuration conditions require '// swift-tools-version: 6.4' or newer",
+                diagnosticFile: nil,
+                compilerCommandLine: nil
+            )
+        }
         self.init(
             platformNames: condition.platforms?.map { $0.name } ?? [],
+            config: condition.config?.config,
             traits: condition.traits
         )
     }

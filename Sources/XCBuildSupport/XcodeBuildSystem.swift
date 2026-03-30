@@ -414,7 +414,8 @@ extension PIFBuilderParameters {
             toolchainLibDir: (try? buildParameters.toolchain.toolchainLibDir) ?? .root,
             pkgConfigDirectories: buildParameters.pkgConfigDirectories,
             sdkRootPath: buildParameters.toolchain.sdkRootPath,
-            supportedSwiftVersions: supportedSwiftVersions
+            supportedSwiftVersions: supportedSwiftVersions,
+            buildEnvironment: buildParameters.buildEnvironment
         )
     }
 }

@@ -3,6 +3,13 @@ Note: This is in reverse chronological order, so newer entries are added to the 
 Swift Next
 -----------
 
+Swift 6.4
+---------
+
+* [SE-0273]
+
+  Starting from tools-version 6.4, target dependencies can use `TargetDependencyCondition.when(configuration:)` (and combinations with platforms and traits), so dependencies can be limited to debug or release builds as described in [SE-0273].
+
 Swift 6.2
 ---------
 

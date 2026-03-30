@@ -64,6 +64,9 @@ extension PackagePIFProjectBuilder {
         pluginModule.recursivelyTraverseDependencies { dependency in
             switch dependency {
             case .module(let moduleDependency, let packageConditions):
+                guard packageConditions.allSatisfyBuildEnvironment(self.pifBuilder.buildEnvironment) else {
+                    break
+                }
                 // This assertion is temporarily disabled since we may see targets from
                 // _other_ packages, but this should be resolved; see rdar://95467710.
                 /* assert(moduleDependency.packageName == self.package.name) */
@@ -103,6 +106,9 @@ extension PackagePIFProjectBuilder {
                 }
 
             case .product(let productDependency, let packageConditions):
+                guard packageConditions.allSatisfyBuildEnvironment(self.pifBuilder.buildEnvironment) else {
+                    break
+                }
                 // Do not add a dependency for binary-only executable products since they are not part of the build.
                 if productDependency.isBinaryOnlyExecutableProduct {
                     break
@@ -683,6 +689,9 @@ extension PackagePIFProjectBuilder {
         sourceModule.recursivelyTraverseDependencies { dependency in
             switch dependency {
             case .module(let moduleDependency, let packageConditions):
+                guard packageConditions.allSatisfyBuildEnvironment(self.pifBuilder.buildEnvironment) else {
+                    break
+                }
                 // This assertion is temporarily disabled since we may see targets from
                 // _other_ packages, but this should be resolved; see rdar://95467710.
                 /* assert(moduleDependency.packageName == self.package.name) */
@@ -766,6 +775,9 @@ extension PackagePIFProjectBuilder {
                 }
 
             case .product(let productDependency, let packageConditions):
+                guard packageConditions.allSatisfyBuildEnvironment(self.pifBuilder.buildEnvironment) else {
+                    break
+                }
                 // Do not add a dependency for binary-only executable products since they are not part of the build.
                 if productDependency.isBinaryOnlyExecutableProduct {
                     return

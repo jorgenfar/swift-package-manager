@@ -3218,7 +3218,8 @@ extension PIFBuilderParameters {
             toolchainLibDir: "/toolchain/lib",
             pkgConfigDirectories: ["/pkg-config"],
             sdkRootPath: "/some.sdk",
-            supportedSwiftVersions: supportedSwiftVersions
+            supportedSwiftVersions: supportedSwiftVersions,
+            buildEnvironment: BuildEnvironment(platform: .macOS, configuration: .debug)
         )
     }
 }

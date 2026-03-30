@@ -47,6 +47,9 @@ struct PIFBuilderParameters {
 
     /// The Swift language versions supported by the XCBuild being used for the buid.
     let supportedSwiftVersions: [SwiftLanguageVersion]
+
+    /// The active build environment (platform and configuration) used to evaluate conditional target dependencies.
+    let buildEnvironment: BuildEnvironment
 }
 
 /// PIF object builder for a package graph.
@@ -841,6 +844,9 @@ final class PackagePIFProjectBuilder: PIFProjectBuilder {
         in pifTarget: PIFTargetBuilder,
         linkProduct: Bool
     ) {
+        guard dependency.satisfies(parameters.buildEnvironment) else {
+            return
+        }
         switch dependency {
         case .module(let target, let conditions):
             self.addDependency(
@@ -865,6 +871,9 @@ final class PackagePIFProjectBuilder: PIFProjectBuilder {
         conditions: [PackageCondition],
         linkProduct: Bool
     ) {
+        guard conditions.allSatisfy({ $0.satisfies(parameters.buildEnvironment) }) else {
+            return
+        }
         // Only add the binary target as a library when we want to link against the product.
         if let binaryTarget = target.underlying as? BinaryModule {
             let ref = self.binaryGroup.addFileReference(path: binaryTarget.artifactPath.pathString)
@@ -888,6 +897,9 @@ final class PackagePIFProjectBuilder: PIFProjectBuilder {
         conditions: [PackageCondition],
         linkProduct: Bool
     ) {
+        guard conditions.allSatisfy({ $0.satisfies(parameters.buildEnvironment) }) else {
+            return
+        }
         pifTarget.addDependency(
             toTargetWithGUID: product.pifTargetGUID,
             platformFilters: conditions.toPlatformFilters(),

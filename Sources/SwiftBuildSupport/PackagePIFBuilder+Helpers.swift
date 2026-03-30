@@ -25,6 +25,7 @@ import class Basics.ObservabilitySystem
 import class Basics.ThreadSafeArrayStore
 
 import enum PackageModel.BuildConfiguration
+import struct PackageModel.BuildEnvironment
 import enum PackageModel.BuildSettings
 import class PackageModel.ClangModule
 import struct PackageModel.ConfigurationCondition
@@ -286,6 +287,13 @@ extension PackageModel.ProductType {
 extension PackageModel.Platform {
     static var knownPlatforms: Set<PackageModel.Platform> {
         Set(PlatformRegistry.default.knownPlatforms)
+    }
+}
+
+extension [PackageModel.PackageCondition] {
+    /// Whether every condition in the list is satisfied for the given build environment (platform, configuration, etc.).
+    func allSatisfyBuildEnvironment(_ environment: BuildEnvironment) -> Bool {
+        allSatisfy { $0.satisfies(environment) }
     }
 }
 

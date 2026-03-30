@@ -370,6 +370,9 @@ extension PackagePIFProjectBuilder {
         mainModule.recursivelyTraverseDependencies { dependency in
             switch dependency {
             case .module(let moduleDependency, let packageConditions):
+                guard packageConditions.allSatisfyBuildEnvironment(self.pifBuilder.buildEnvironment) else {
+                    break
+                }
                 // This assertion is temporarily disabled since we may see targets from
                 // _other_ packages, but this should be resolved; see rdar://95467710.
                 /* assert(moduleDependency.packageName == self.package.name) */
@@ -433,6 +436,9 @@ extension PackagePIFProjectBuilder {
                         moduleDependency.recursivelyTraverseDependencies { dependency in
                             switch dependency {
                             case .product(let productDependency, let packageConditions):
+                                guard packageConditions.allSatisfyBuildEnvironment(self.pifBuilder.buildEnvironment) else {
+                                    break
+                                }
                                 let isLinkable = productDependency.isLinkable
                                 self.handleProduct(
                                     productDependency,
@@ -493,6 +499,9 @@ extension PackagePIFProjectBuilder {
                 }
 
             case .product(let productDependency, let packageConditions):
+                guard packageConditions.allSatisfyBuildEnvironment(self.pifBuilder.buildEnvironment) else {
+                    break
+                }
                 let isLinkable = productDependency.isLinkable
                 self.handleProduct(
                     productDependency,
@@ -554,6 +563,9 @@ extension PackagePIFProjectBuilder {
         targetKeyPath: WritableKeyPath<ProjectModel.Project, ProjectModel.Target>,
         settings: inout ProjectModel.BuildSettings
     ) {
+        guard packageConditions.allSatisfyBuildEnvironment(self.pifBuilder.buildEnvironment) else {
+            return
+        }
         // Do not add a dependency for binary-only executable products since they are not part of the build.
         if product.isBinaryOnlyExecutableProduct {
             return
@@ -775,6 +787,9 @@ extension PackagePIFProjectBuilder {
         product.modules.recursivelyTraverseDependencies { dependency in
             switch dependency {
             case .module(let moduleDependency, let packageConditions):
+                guard packageConditions.allSatisfyBuildEnvironment(self.pifBuilder.buildEnvironment) else {
+                    return
+                }
                 // This assertion is temporarily disabled since we may see targets from
                 // _other_ packages, but this should be resolved; see rdar://95467710.
                 /* assert(moduleDependency.packageName == self.package.name) */
@@ -850,6 +865,9 @@ extension PackagePIFProjectBuilder {
                 log(.debug, indent: 1, "Added linked dependency on target '\(moduleDependency.pifTargetGUID)'")
 
             case .product(let productDependency, let packageConditions):
+                guard packageConditions.allSatisfyBuildEnvironment(self.pifBuilder.buildEnvironment) else {
+                    return
+                }
                 // Do not add a dependency for binary-only executable products since they are not part of the build.
                 if productDependency.isBinaryOnlyExecutableProduct {
                     return

@@ -36,6 +36,8 @@ import struct PackageGraph.ResolvedPackage
 
 import struct SPMBuildCore.BuildParameters
 
+import struct PackageModel.BuildEnvironment
+
 import enum SwiftBuild.ProjectModel
 
 public typealias GUID = SwiftBuild.ProjectModel.GUID
@@ -199,6 +201,9 @@ public final class PackagePIFBuilder {
     /// The file system to read from.
     let fileSystem: FileSystem
 
+    /// Active build environment for evaluating conditional target dependencies (including configuration).
+    let buildEnvironment: BuildEnvironment
+
     /// Whether to suppress warnings from compilers, linkers, and other build tools for package dependencies.
     private var suppressWarningsForPackageDependencies: Bool {
         UserDefaults.standard.bool(forKey: "SuppressWarningsForPackageDependencies", defaultValue: true)
@@ -227,6 +232,7 @@ public final class PackagePIFBuilder {
         pkgConfigDirectories: [AbsolutePath],
         fileSystem: FileSystem,
         observabilityScope: ObservabilityScope,
+        buildEnvironment: BuildEnvironment,
     ) {
         self.package = resolvedPackage
         self.packageManifest = packageManifest
@@ -241,6 +247,7 @@ public final class PackagePIFBuilder {
         self.fileSystem = fileSystem
         self.observabilityScope = observabilityScope
         self.addLocalRpaths = addLocalRpaths
+        self.buildEnvironment = buildEnvironment
     }
 
     public init(
@@ -257,6 +264,7 @@ public final class PackagePIFBuilder {
         pkgConfigDirectories: [AbsolutePath],
         fileSystem: FileSystem,
         observabilityScope: ObservabilityScope,
+        buildEnvironment: BuildEnvironment,
     ) {
         self.package = resolvedPackage
         self.packageManifest = packageManifest
@@ -271,6 +279,7 @@ public final class PackagePIFBuilder {
         self.pkgConfigDirectories = pkgConfigDirectories
         self.fileSystem = fileSystem
         self.observabilityScope = observabilityScope
+        self.buildEnvironment = buildEnvironment
     }
 
     /// Build an empty PIF project.
